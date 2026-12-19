@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Tech Tips do Theo</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f2f6ff;color:#222}
+header{background:#006eff;color:#fff;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:1.4rem} header p{margin:.4rem 0 0;font-size:.85rem;opacity:.9}
+input{width:calc(100% - 32px);margin:14px 16px 4px;padding:12px;border-radius:12px;border:1px solid #ddd;font-size:1rem}
+main{padding:8px 12px 40px;display:grid;gap:10px;max-width:640px;margin:auto}
+.card{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:10px;
+text-decoration:none;color:inherit;box-shadow:0 1px 4px #0001;position:relative}
+.card img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.card h2{font-size:.95rem;margin:0 0 4px} .card p{margin:0;font-weight:700;color:#006eff}
+.n{position:absolute;left:6px;top:6px;background:#222;color:#fff;font-size:.7rem;padding:2px 6px;border-radius:8px}
+.off{background:#1eaa50;color:#fff;font-size:.75rem;padding:2px 6px;border-radius:6px;margin-left:4px}
+small{color:#888} footer{text-align:center;font-size:.75rem;color:#888;padding:0 16px 30px}
+</style></head><body>
+<header><h1>Tech Tips do Theo</h1><p>@tech_tips.br · Toque no produto do vídeo para abrir na loja (Shopee ou AliExpress)</p></header>
+<input id="q" placeholder="Buscar produto do vídeo..." oninput="f(this.value)">
+<main id="list">
+<a class="card" href="https://s.shopee.com.br/3qPZjyU8A9" target="_blank" rel="sponsored noopener">
+  <span class="n">#1</span>
+  <img src="https://cf.shopee.com.br/file/br-11134207-820li-mt5m8ywa8kjq4b" alt="" loading="lazy">
+  <div><h2>Cortina de Luz LED LEDs 3x3m</h2><p>R$ 23,19 </p><small>Shopee · vídeo de 19/12</small></div>
+</a></main>
+<footer>Links de afiliado: posso receber comissão pelas compras, sem custo extra para você.
+Preços podem mudar. O apresentador dos vídeos (Theo) é um personagem criado por IA. Atualizado em 19/12/2026.</footer>
+<script>function f(q){q=q.toLowerCase();document.querySelectorAll('.card').forEach(c=>c.style.display=c.textContent.toLowerCase().includes(q)?'':'none')}</script>
+</body></html>
