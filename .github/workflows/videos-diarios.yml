@@ -1,0 +1,144 @@
+name: Videos diarios Theo (Tech Tips)
+
+on:
+  schedule:
+    - cron: "43 11 * * *"   # 08:43 (horário de Brasília)
+    - cron: "43 16 * * *"   # 13:43
+    - cron: "43 23 * * *"   # 20:43
+  workflow_dispatch:
+    inputs:
+      qtd:
+        description: "Quantidade de vídeos"
+        default: "1"
+      publicar:
+        description: "Publicar nas redes (Instagram, YouTube e rascunho no TikTok)?"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: videos-theo
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar FFmpeg e fontes
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - run: pip install -r requirements.txt
+
+      - name: Gerar vídeos
+        env:
+          ALI_APP_KEY: ${{ secrets.ALI_APP_KEY }}
+          ALI_APP_SECRET: ${{ secrets.ALI_APP_SECRET }}
+          ALI_TRACKING_ID: ${{ secrets.ALI_TRACKING_ID }}
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_APP_SECRET: ${{ secrets.SHOPEE_APP_SECRET }}
+          SHOPEE_PALAVRAS: ${{ vars.SHOPEE_PALAVRAS }}
+          FONTES: ${{ vars.FONTES || 'aliexpress,shopee' }}
+          PRIORIDADE: ${{ vars.PRIORIDADE || 'vendas' }}
+          CATEGORIAS: ${{ vars.CATEGORIAS }}
+          PRECO_MIN: ${{ vars.PRECO_MIN || '15' }}
+          PRECO_MAX: ${{ vars.PRECO_MAX || '250' }}
+          BLOQUEIO: ${{ vars.BLOQUEIO }}
+          NICHO_EXTRA: ${{ vars.NICHO_EXTRA }}
+          QTD_VIDEOS: ${{ github.event.inputs.qtd || vars.QTD_VIDEOS || '1' }}
+        run: python main.py
+
+      - name: Vídeos para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: videos-${{ github.run_number }}
+          path: output/
+          retention-days: 14
+
+      - name: Guardar vídeos para baixar no celular (últimos 15)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view videos >/dev/null 2>&1 || gh release create videos --title "Vídeos para download" --notes "Vídeos recentes do Theo (os mais antigos são apagados automaticamente)."
+          find output -name "*.mp4" -exec gh release upload videos {} --clobber \;
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/videos" --jq '.assets | sort_by(.created_at) | reverse | .[15:] | .[].id' | while read id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"; done
+
+      - name: Montar site (vitrine + vídeos de hoje)
+        run: |
+          mkdir -p _site/videos
+          cp -r docs/. _site/ 2>/dev/null || true
+          find output -name "*.mp4" -exec cp {} _site/videos/ \;
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      # Publicação do site com 2 tentativas (o GitHub às vezes falha por instabilidade)
+      - id: up1
+        continue-on-error: true
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy1
+        if: steps.up1.outcome == 'success'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Aguardar antes de tentar de novo
+        if: steps.deploy1.outcome != 'success'
+        run: sleep 60
+      - id: up2
+        if: steps.deploy1.outcome != 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: github-pages-2
+      - id: deploy2
+        if: steps.deploy1.outcome != 'success'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-2
+      - id: deploy
+        name: Endereço do site
+        run: echo "page_url=${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar no Instagram (Reels)
+        if: ${{ github.event_name == 'schedule' || github.event.inputs.publicar == 'true' }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python publicar_instagram.py --site "${{ steps.deploy.outputs.page_url }}"
+
+      - name: Publicar no YouTube (Shorts)
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event.inputs.publicar == 'true') }}
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python publicar_youtube.py
+
+      - name: Enviar rascunho ao TikTok
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event.inputs.publicar == 'true') }}
+        env:
+          TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+          TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+          TT_REFRESH_TOKEN: ${{ secrets.TT_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: python publicar_tiktok.py
+
+      - name: Salvar vitrine e histórico
+        if: always()
+        run: python salvar_estado.py
