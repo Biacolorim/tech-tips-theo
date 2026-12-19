@@ -1,0 +1,38 @@
+[
+ {
+  "id": "demo-fone",
+  "store": "AliExpress",
+  "title": "Fone de Ouvido Bluetooth 5.3 TWS com Cancelamento de Ruído",
+  "images": [
+   "data/exemplo/fone_0.jpg",
+   "data/exemplo/fone_1.jpg",
+   "data/exemplo/fone_2.jpg"
+  ],
+  "price": 49.9,
+  "original_price": 99.8,
+  "discount": "50",
+  "rating": "96",
+  "sold": 12450,
+  "affiliate_link": "https://s.click.aliexpress.com/e/exemplo",
+  "video": "",
+  "commission": 7
+ },
+ {
+  "id": "demo-pb",
+  "store": "Shopee",
+  "title": "Power Bank 10000mAh Carregador Portátil Carga Rápida 22.5W",
+  "images": [
+   "data/exemplo/powerbank_0.jpg",
+   "data/exemplo/powerbank_1.jpg",
+   "data/exemplo/powerbank_2.jpg"
+  ],
+  "price": 64.9,
+  "original_price": null,
+  "discount": "",
+  "rating": "98",
+  "sold": 8300,
+  "affiliate_link": "https://s.shopee.com.br/exemplo",
+  "video": "",
+  "commission": 9
+ }
+]
