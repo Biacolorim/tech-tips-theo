@@ -3,8 +3,9 @@ name: Videos diarios Theo (Tech Tips)
 on:
   schedule:
     - cron: "43 11 * * *"   # 08:43 (horário de Brasília)
-    - cron: "43 16 * * *"   # 13:43
-    - cron: "43 23 * * *"   # 20:43
+    - cron: "43 15 * * *"   # 12:43
+    - cron: "43 20 * * *"   # 17:43
+    - cron: "43 0 * * *"    # 21:43
   workflow_dispatch:
     inputs:
       qtd:
