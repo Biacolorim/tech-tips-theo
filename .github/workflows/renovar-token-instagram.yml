@@ -1,0 +1,21 @@
+name: Renovar token do Instagram
+
+on:
+  schedule:
+    - cron: "11 13 * * 1"   # toda segunda, 10:11 (Brasília)
+  workflow_dispatch:
+
+jobs:
+  renovar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Renovar e salvar IG_TOKEN
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: python renovar_instagram.py
