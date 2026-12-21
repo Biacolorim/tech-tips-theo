@@ -164,7 +164,7 @@ def pick(products, qtd, min_rating, pmin="", pmax=""):
             rating = float(p.get("rating") or 0)
         except ValueError:
             rating = 0
-        if p["id"] in hist or (rating and rating < min_rating) or len(p["images"]) < 1 \
+        if (p["id"] in hist and not BUSCA) or (rating and rating < min_rating) or len(p["images"]) < 1 \
                 or not _preco_ok(p, pmin, pmax):
             continue
         if BUSCA:  # pedido manual: ignora filtros de nicho e marca
