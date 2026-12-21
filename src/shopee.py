@@ -46,8 +46,12 @@ class ShopeeAffiliate:
             raise ShopeeError(data["errors"])
         return data.get("data") or {}
 
-    def _consulta(self, campos, sort_type, page, limit, keyword, categoria):
+    def _consulta(self, campos, sort_type, page, limit, keyword, categoria, item_id="", shop_id=""):
         args = [f"sortType:{int(sort_type)}", f"page:{int(page)}", f"limit:{int(limit)}"]
+        if item_id:
+            args.append(f"itemId:{int(item_id)}")
+        if shop_id:
+            args.append(f"shopId:{int(shop_id)}")
         if keyword:
             args.append(f"keyword:{json.dumps(keyword, ensure_ascii=False)}")
         if categoria:
@@ -56,18 +60,18 @@ class ShopeeAffiliate:
         nodes = (self._call(q).get("productOfferV2") or {}).get("nodes") or []
         return [normalize(n) for n in nodes]
 
-    def produtos(self, sort_type=MAIS_VENDIDOS, page=1, limit=50, keyword="", categoria=""):
+    def produtos(self, sort_type=MAIS_VENDIDOS, page=1, limit=50, keyword="", categoria="", item_id="", shop_id=""):
         """Tenta a consulta completa e, se a API reclamar (ex.: 'System Error' 10000),
         vai simplificando: menos itens por página, só campos essenciais e, por fim, com palavra-chave."""
         tentativas = [(self._campos, limit, keyword),
                       (self._campos, 20, keyword),
                       (CAMPOS_MINIMOS, 20, keyword)]
-        if not keyword:
+        if not keyword and not item_id:
             tentativas.append((CAMPOS_MINIMOS, 20, "casa"))
         erro = None
         for n, (campos, lim, kw) in enumerate(tentativas):
             try:
-                res = self._consulta(campos, sort_type, page, lim, kw, categoria)
+                res = self._consulta(campos, sort_type, page, lim, kw, categoria, item_id, shop_id)
                 if n:
                     print(f"[shopee] consulta funcionou na tentativa {n + 1} "
                           f"(limit={lim}, campos={'mínimos' if campos == CAMPOS_MINIMOS else 'completos'}"

@@ -57,12 +57,17 @@ def load_shopee(args):
         palavras = [BUSCA]
     # Só buscas por palavra-chave de tecnologia (a lista geral da Shopee mistura roupa, casa etc.)
     consultas = [dict(sort_type=MAIS_VENDIDOS, page=1, keyword=kw) for kw in palavras]
+    import re
+    link = re.search(r"i\.(\d+)\.(\d+)|/product/(\d+)/(\d+)", BUSCA)
+    if link:  # link de anúncio da Shopee: busca exatamente esse produto
+        shop, item = [g for g in link.groups() if g]
+        consultas = [dict(sort_type=MAIS_VENDIDOS, page=1, limit=5, item_id=item, shop_id=shop)]
     if PRIORIDADE != "vendas":
         consultas += [dict(sort_type=MAIOR_COMISSAO, page=1, keyword=kw) for kw in palavras[:6]]
     products, ultimo_erro = [], None
     for c in consultas:  # uma consulta com erro não derruba as outras
         try:
-            products += api.produtos(limit=50, **c)
+            products += api.produtos(**{"limit": 50, **c})
         except Exception as e:
             ultimo_erro = e
             print(f"[shopee] consulta {c} falhou: {e}")
