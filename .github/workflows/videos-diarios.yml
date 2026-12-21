@@ -11,6 +11,9 @@ on:
       qtd:
         description: "Quantidade de vídeos"
         default: "1"
+      busca:
+        description: "Produto específico (Shopee) - deixe vazio para escolha automática"
+        default: ""
       publicar:
         description: "Publicar nas redes (Instagram, YouTube e rascunho no TikTok)?"
         type: boolean
@@ -60,6 +63,7 @@ jobs:
           PRECO_MAX: ${{ vars.PRECO_MAX || '250' }}
           BLOQUEIO: ${{ vars.BLOQUEIO }}
           NICHO_EXTRA: ${{ vars.NICHO_EXTRA }}
+          BUSCA: ${{ github.event.inputs.busca }}
           QTD_VIDEOS: ${{ github.event.inputs.qtd || vars.QTD_VIDEOS || '1' }}
         run: python main.py
 

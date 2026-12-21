@@ -14,6 +14,11 @@ INSTAGRAM = "@tech_tips.br"
 
 # Por categoria: (palavras do título, ganchos [(fala, texto na tela)], dicas)
 CATEGORIAS = [
+    ("aparador,trimmer,barbeador,depilador,maquina de barbear,cortador de pelos,shaver",
+     [("Cuidado pessoal com tecnologia? Olha esse aparador!", "CUIDADO\nPESSOAL TECH"),
+      ("Esse aparador está entre os mais vendidos!", "APARADOR\nTOP VENDAS")],
+     ["Dica: lâmina de cerâmica esquenta menos e é mais suave na pele. Prefira modelos à prova d'água e com pente regulável.",
+      "Dica: limpe a lâmina depois de cada uso e use só na pele seca, a não ser que o modelo seja à prova d'água."]),
     ("fone,fones,headset,headphone,earbuds,earphone,tws,auricular",
      [("Fone bom e barato existe? Olha esse!", "FONE BOM\nE BARATO?"),
       ("Seu fone vive dando problema? Olha isso.", "TROCA ESSE\nFONE")],

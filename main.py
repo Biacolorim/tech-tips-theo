@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent
 HISTORY = ROOT / "data" / "historico.json"
 
 
+BUSCA = (os.environ.get("BUSCA") or "").strip()  # busca manual de um produto específico
+
+
 def load_aliexpress(args):
     from src.aliexpress import AliExpressAffiliate
     api = AliExpressAffiliate(os.environ.get("ALI_APP_KEY", ""), os.environ.get("ALI_APP_SECRET", ""),
@@ -50,6 +53,8 @@ def load_shopee(args):
     from src.shopee import MAIOR_COMISSAO, MAIS_VENDIDOS, ShopeeAffiliate
     api = ShopeeAffiliate(os.environ.get("SHOPEE_APP_ID", ""), os.environ.get("SHOPEE_APP_SECRET", ""))
     palavras = [k.strip() for k in (os.environ.get("SHOPEE_PALAVRAS") or PALAVRAS_PADRAO).split(",") if k.strip()]
+    if BUSCA:  # produto pedido manualmente
+        palavras = [BUSCA]
     # Só buscas por palavra-chave de tecnologia (a lista geral da Shopee mistura roupa, casa etc.)
     consultas = [dict(sort_type=MAIS_VENDIDOS, page=1, keyword=kw) for kw in palavras]
     if PRIORIDADE != "vendas":
@@ -74,7 +79,8 @@ def load_products(args):
     if args.demo:
         return json.loads((ROOT / "data" / "exemplo_produtos.json").read_text())
     products = []
-    for nome in [f.strip().lower() for f in args.fontes.split(",") if f.strip()]:
+    fontes = "shopee" if BUSCA else args.fontes
+    for nome in [f.strip().lower() for f in fontes.split(",") if f.strip()]:
         try:
             achados = FONTES[nome](args)
             print(f"[{nome}] {len(achados)} produto(s) encontrados")
@@ -156,6 +162,9 @@ def pick(products, qtd, min_rating, pmin="", pmax=""):
         if p["id"] in hist or (rating and rating < min_rating) or len(p["images"]) < 1 \
                 or not _preco_ok(p, pmin, pmax):
             continue
+        if BUSCA:  # pedido manual: ignora filtros de nicho e marca
+            ok.append(p)
+            continue
         if not filtros.eh_tech(p["title"]):
             print(f"[fora do nicho tech] {p['title'][:70]}")
             continue
@@ -169,7 +178,13 @@ def pick(products, qtd, min_rating, pmin="", pmax=""):
             continue
         ok.append(p)
     ok.sort(key=pontuacao, reverse=True)
-    ok = intercalar(ok, recentes_lojas())
+    if BUSCA:
+        termos = [t for t in filtros._norm(BUSCA).split() if len(t) > 2]
+        ok.sort(key=lambda p: sum(t in filtros._norm(p["title"]) for t in termos), reverse=True)
+        ok = ok[:qtd]
+        recentes = []
+    else:
+        ok = intercalar(ok, recentes_lojas())
     for p in ok:
         p["persona"] = persona.de_produto(p["title"])
         p["persona_nome"] = persona.PERSONAS[p["persona"]]["nome"]
