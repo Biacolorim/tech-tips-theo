@@ -86,6 +86,19 @@ class AliExpressAffiliate:
         items = (result.get("products") or {}).get("product") or []
         return [normalize(p) for p in items]
 
+    def product_detail(self, product_ids):
+        """Produto(s) específico(s) pelo ID do anúncio."""
+        result = self._call(
+            "aliexpress.affiliate.productdetail.get",
+            tracking_id=self.tracking_id,
+            target_currency=self.currency,
+            target_language=self.language,
+            country=self.country,
+            product_ids=",".join(str(i) for i in product_ids),
+        )
+        items = (result.get("products") or {}).get("product") or []
+        return [normalize(p) for p in items]
+
     # ---------- link de afiliado ----------
     def generate_links(self, urls):
         if not urls:

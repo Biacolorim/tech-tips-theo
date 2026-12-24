@@ -20,6 +20,8 @@ HISTORY = ROOT / "data" / "historico.json"
 
 
 BUSCA = (os.environ.get("BUSCA") or "").strip()  # busca manual de um produto específico
+import re as _re
+ALI_ID = _re.compile(r"(?:aliexpress\.[a-z.]+/item/|^)(\d{13,})")  # link ou ID do AliExpress
 
 
 def load_aliexpress(args):
@@ -29,8 +31,12 @@ def load_aliexpress(args):
     # 44 = Eletrônicos, 7 = Informática e escritório, 509 = Celulares e acessórios
     categorias = args.categorias or CATEGORIAS_TECH
     products = []
-    for page in range(1, 4):
-        products += api.hot_products(page_size=50, page_no=page, category_ids=categorias)
+    ali_id = ALI_ID.search(BUSCA)
+    if ali_id:  # link ou ID de anúncio do AliExpress: busca exatamente esse produto
+        products = api.product_detail([ali_id.group(1)])
+    else:
+        for page in range(1, 4):
+            products += api.hot_products(page_size=50, page_no=page, category_ids=categorias)
     # garante link de afiliado para todos
     missing = [p["detail_url"] for p in products if not p["affiliate_link"]]
     for i in range(0, len(missing), 50):
@@ -84,7 +90,7 @@ def load_products(args):
     if args.demo:
         return json.loads((ROOT / "data" / "exemplo_produtos.json").read_text())
     products = []
-    fontes = "shopee" if BUSCA else args.fontes
+    fontes = ("aliexpress" if ALI_ID.search(BUSCA) else "shopee") if BUSCA else args.fontes
     for nome in [f.strip().lower() for f in fontes.split(",") if f.strip()]:
         try:
             achados = FONTES[nome](args)
