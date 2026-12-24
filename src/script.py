@@ -67,9 +67,20 @@ CATEGORIAS = [
      [("Pouca entrada USB no notebook? Resolve assim.", "FALTA USB?"),
       ("Esse acessório simples resolve um problemão.", "RESOLVE UM\nPROBLEMÃO")],
      ["Dica: para transferir arquivos rápido, procure USB três ponto zero ou mais, que costuma vir com a ponta azul."]),
-    ("capa,capinha,pelicula,case,protetor",
+    ("controle remoto,controle universal,smart tv,tv box,chromecast,fire stick",
+     [("Sua TV pode ficar muito mais esperta.", "TV MAIS\nESPERTA")],
+     ["Dica: confira se é compatível com a marca e o modelo da sua TV antes de comprar."]),
+    # games vem antes de "capa": capa de controle não é capa de celular
+    ("controle,joystick,gamepad,playstation,ps4,ps5,ps3,xbox,nintendo,nintendo switch,dualsense,dualshock,gamer,console",
+     [("Gamer, olha esse achado pro seu setup!", "ACHADO\nGAMER"),
+      ("Cuide bem do seu controle gastando pouco.", "PROTEJA SEU\nCONTROLE")],
+     ["Dica: confira se é compatível com o modelo exato do seu controle ou console antes de comprar."]),
+    ("capa celular,capinha,pelicula,iphone,galaxy,xiaomi,redmi,motorola,smartphone",
      [("Proteja o seu celular gastando pouco.", "PROTEJA SEU\nCELULAR")],
      ["Dica: confira o modelo exato do seu celular antes de comprar capa ou película."]),
+    ("capa,case,protetor,estojo",
+     [("Proteção caprichada gastando pouco.", "PROTEÇÃO\nBARATINHA")],
+     ["Dica: confira o modelo exato do seu aparelho antes de comprar a capa."]),
     ("carro,automotivo,veicular,moto,dashcam",
      [("Seu carro merece essa tecnologia.", "TECNOLOGIA\nNO CARRO")],
      ["Dica: suporte veicular firme no painel ajuda a usar o GPS sem tirar a atenção da estrada."]),
@@ -135,7 +146,19 @@ def short_name(title: str, max_words=6) -> str:
     while out and out[-1].lower() in STOP | {"sem", "por", "e", "ou", "tipo"}:
         out.pop()
     name = " ".join(out).strip()
+    # se o nome cortado perdeu para que aparelho o produto serve, acrescenta (ex.: "para PS5")
+    alvo = None
+    for w in words[len(out):]:
+        if _norm(w).strip() in ALVOS:
+            alvo = w.upper() if re.match(r"(?i)ps\d|xbox", w) else w
+            break
+    if alvo and _norm(alvo) not in _norm(name):
+        name = f"{name} para {alvo}"
     return name[:1].upper() + name[1:] if name else "Esse gadget"
+
+
+ALVOS = {"ps3", "ps4", "ps5", "playstation", "xbox", "nintendo", "dualsense", "dualshock",
+         "controle", "joystick", "gamepad", "iphone", "galaxy", "airpods", "kindle", "macbook", "notebook", "ipad"}
 
 
 def brl(v) -> str:
