@@ -33,6 +33,15 @@ class AliExpressAffiliate:
         return hmac.new(self.app_secret.encode(), base.encode(), hashlib.sha256).hexdigest().upper()
 
     def _call(self, method: str, **biz) -> dict:
+        for tentativa in range(4):  # a API às vezes pede para esperar alguns segundos
+            try:
+                return self._call_once(method, **biz)
+            except AliExpressError as e:
+                if "ApiCallLimit" not in str(e) or tentativa == 3:
+                    raise
+                time.sleep(3 * (tentativa + 1))
+
+    def _call_once(self, method: str, **biz) -> dict:
         params = {
             "app_key": self.app_key,
             "method": method,
