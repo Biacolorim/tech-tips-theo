@@ -37,6 +37,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # sempre os dados mais novos (o número dos produtos depende disso)
 
       - uses: actions/setup-python@v5
         with:

@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from src.vitrine import mais_novos  # noqa: E402
+
 ARQUIVOS = {  # arquivo: campo que identifica cada item (None = lista simples)
     "data/historico.json": None,
     "data/vitrine.json": "id",
@@ -16,7 +18,7 @@ ARQUIVOS = {  # arquivo: campo que identifica cada item (None = lista simples)
     "data/youtube_publicados.json": "arquivo",
     "data/tiktok_enviados.json": "arquivo",
 }
-LIMITES = {"data/historico.json": 2000, "data/vitrine.json": 60, "data/legendas.json": 15}
+LIMITES = {"data/historico.json": 2000, "data/vitrine.json": 300, "data/legendas.json": 15}
 
 
 def git(*args, check=True):
@@ -50,7 +52,10 @@ def main():
         git("fetch", "-q", "origin", "main")
         git("checkout", "-q", "-f", "-B", "main", "origin/main")  # versão mais nova do repositório
         for caminho, chave in ARQUIVOS.items():
-            junto = juntar(nossos[caminho], ler(caminho), chave)[:LIMITES.get(caminho, 500)]
+            junto = juntar(nossos[caminho], ler(caminho), chave)
+            if caminho == "data/vitrine.json":  # vale a versão mais nova de cada produto, na ordem de postagem
+                junto = mais_novos(nossos[caminho] + ler(caminho))
+            junto = junto[:LIMITES.get(caminho, 500)]
             if junto:
                 (ROOT / caminho).parent.mkdir(exist_ok=True)
                 (ROOT / caminho).write_text(json.dumps(junto, ensure_ascii=False, indent=1))

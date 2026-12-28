@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -18,6 +19,13 @@ _dono, _, _repo = os.environ.get("GITHUB_REPOSITORY", "Biacolorim/tech-tips-theo
 VITRINE = os.environ.get("VITRINE_URL") or f"https://{_dono.lower()}.github.io/{_repo}/"
 
 
+def compre_ja(ln):
+    if not ln.get("num"):
+        return f"🛒 Compre já: toque na foto do canal e abra o link do perfil\n🛍️ {VITRINE}"
+    return (f"🛒 Compre já: toque na foto do canal, abra o link do perfil e procure o produto nº {ln['num']}\n"
+            f"🛍️ {VITRINE}?p={ln['num']}")
+
+
 def montar(ln):
     produto = ln["produto"]
     loja = ln.get("loja") or "AliExpress"
@@ -25,8 +33,9 @@ def montar(ln):
     if len(titulo) > 100:
         titulo = f"{produto[:70].rstrip()} ⚡ #Shorts"
     legenda = (ln.get("legenda") or "").replace("🔗 Link na bio / comentários", "").strip()
-    descricao = (f"🔗 Link do produto: {ln['link_afiliado']}\n"
-                 f"🛍️ Todos os achados tech do Theo: {VITRINE}\n\n{legenda}")
+    # nos Shorts os links do texto não são clicáveis; o do perfil do canal é
+    legenda = re.sub(r"🛒 Compre já: link no perfil, produto nº \d+\n*", "", legenda)
+    descricao = (f"{compre_ja(ln)}\n🔗 Link do produto: {ln['link_afiliado']}\n\n{legenda}")
     tags = ["tecnologia", "gadgets", "tech tips", loja.lower(), f"achados {loja.lower()}",
             "dicas de tecnologia", "shorts"] + produto.lower().split()[:5]
     return titulo, descricao, tags
@@ -66,14 +75,13 @@ def main():
             print(f"✔ Short publicado ({priv}): https://youtube.com/shorts/{vid}  {ln['produto']}")
             try:
                 youtube.comentar(token, vid,
-                                 f"🔗 Link do produto: {ln['link_afiliado']}\n"
-                                 f"🛍️ Todos os achados tech do Theo: {VITRINE}\n"
+                                 f"{compre_ja(ln)}\n"
                                  f"👉 Se inscreva para ver uma dica de tecnologia todo dia!")
                 print("✔ Comentário com o link publicado")
             except youtube.YouTubeError as e:  # extra: não derruba o Short
                 print(f"[aviso] Comentário não publicado: {e}")
             feitos.insert(0, {"arquivo": ln["arquivo"], "produto": ln["produto"], "video_id": vid,
-                              "privacidade": priv, "data": date.today().isoformat()})
+                              "privacidade": priv, "num": int(ln.get("num") or 0), "data": date.today().isoformat()})
         except youtube.YouTubeError as e:
             print(f"[erro] {ln['produto']}: {e}")
             erros += 1

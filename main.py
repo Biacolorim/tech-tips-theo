@@ -163,7 +163,7 @@ def intercalar(produtos, recentes, campo="store", padrao="AliExpress"):
 def pick(products, qtd, min_rating, pmin="", pmax=""):
     hist = set(json.loads(HISTORY.read_text())) if HISTORY.exists() else set()
     vitrine_db = ROOT / "data" / "vitrine.json"
-    recentes = [i["name"] for i in json.loads(vitrine_db.read_text())] if vitrine_db.exists() else []
+    recentes = [i["name"] for i in json.loads(vitrine_db.read_text())[:60]] if vitrine_db.exists() else []
     ok = []
     for p in products:
         try:
@@ -231,6 +231,7 @@ def main():
 
     rows, vitrine_items, done = [], [], []
     for p in chosen:
+        p["num"] = vitrine.numero(p["id"], vitrine_items)
         s = script.build(p)
         quem = p.get("persona", "theo")
         imgs = persona.get_images(3, persona=quem)
@@ -242,12 +243,12 @@ def main():
             continue
         print(f"✔ {mp4.name}  {s['name']}")
         rows.append({"arquivo": mp4.name, "produto": s["name"], "preco": s["price"],
-                     "link_afiliado": p["affiliate_link"], "legenda": s["caption"],
+                     "link_afiliado": p["affiliate_link"], "legenda": s["caption"], "num": p["num"],
                      "loja": p.get("store", "AliExpress")})
         vitrine_items.append({"id": p["id"], "name": s["name"], "price": p.get("price"),
                               "discount": p.get("discount"), "image": p["images"][0],
                               "link": p["affiliate_link"], "date": date.today().strftime("%d/%m"),
-                              "store": p.get("store", "AliExpress"), "persona": quem})
+                              "store": p.get("store", "AliExpress"), "persona": quem, "num": p["num"]})
         done.append(p["id"])
 
     if not rows:

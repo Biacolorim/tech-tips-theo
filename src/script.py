@@ -179,6 +179,14 @@ def texto_escrito(fala: str) -> str:
     return fala
 
 
+# Final do vídeo com o número do produto na vitrine
+CTAS_NUM = [
+    "Compre já! O link está no perfil: é o produto número {num}.",
+    "Quer um? Compre já pelo link no perfil, produto número {num}.",
+    "Gostou? Compre já: link no perfil, produto número {num}. E me segue!",
+]
+
+
 def build(product: dict, seed=None) -> dict:
     rnd = random.Random(seed or product["id"])
     name = product.get("short_name") or short_name(product["title"])
@@ -205,7 +213,8 @@ def build(product: dict, seed=None) -> dict:
     _, dicas = categoria(product["title"])
     dica = rnd.choice(dicas or DICAS_GERAIS)
     lines.append(dica)
-    lines.append(rnd.choice(CTAS))
+    num = product.get("num")
+    lines.append(rnd.choice(CTAS_NUM).format(num=num) if num else rnd.choice(CTAS))
 
     tag_loja = loja.lower()
     tags = ["#techtips", "#tecnologia", "#gadgets", "#achadostech", f"#{tag_loja}", f"#achados{tag_loja}",
@@ -216,10 +225,11 @@ def build(product: dict, seed=None) -> dict:
         + (f"💸 {price}" + (f" (de {orig}, -{disc}%)" if disc and disc != "0" else "") + "\n" if price else "")
         + f"🛒 Loja: {loja}\n"
         + f"💡 Dica do Theo: {dica_legenda}\n"
-        + "🔗 Link na bio / comentários\n\n"
-        "Preço e disponibilidade podem mudar no site. Link de afiliado: posso receber comissão.\n"
+        + (f"🛒 Compre já: link no perfil, produto nº {num}\n\n" if num else "🔗 Link na bio / comentários\n\n")
+        + "Preço e disponibilidade podem mudar no site. Link de afiliado: posso receber comissão.\n"
         f"{NOME} é um personagem criado por IA.\n\n" + " ".join(tags)
     )
     return {"name": name, "lines": lines, "hook_screen": tela_gancho, "caption": caption, "price": price,
             "orig": orig, "disc": disc, "sold": sold, "rating": rating, "store": loja, "persona_nome": NOME,
-            "dica": dica, "cta_screen": "LINK NA BIO\nSIGA O THEO"}
+            "dica": dica, "num": num,
+            "cta_screen": f"COMPRE JÁ\nLINK NO PERFIL\nPRODUTO Nº {num}" if num else "LINK NA BIO\nSIGA O THEO"}
