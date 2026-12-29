@@ -77,6 +77,17 @@ def load_shopee(args):
         except Exception as e:
             ultimo_erro = e
             print(f"[shopee] consulta {c} falhou: {e}")
+    if not BUSCA:  # Comissão Extra: por último, para esta versão (com a taxa extra) valer se o produto repetir
+        extras = []
+        for c in consultas:
+            if c["sort_type"] != MAIS_VENDIDOS:
+                continue
+            try:
+                extras += api.produtos_extra(**c)
+            except Exception as e:  # sem a lista extra, o robô segue com os produtos normais
+                print(f"[shopee] {e}")
+        print(f"[comissão extra] {len({p['id'] for p in extras})} produto(s) encontrados")
+        products += extras
     unicos = {p["id"]: p for p in products if p["affiliate_link"]}
     if not unicos and ultimo_erro:
         raise ultimo_erro
@@ -129,6 +140,14 @@ def pontuacao(p):
     except ValueError:
         desc = 0
     return vendas ** 1.3 * aprov ** 3 * impulso * (1 + min(desc, 60) / 200) * video
+
+
+VENDAS_MIN_EXTRA = 100  # comissão extra só passa na frente se o produto já provou que vende
+
+
+def tem_extra(p):
+    """Produto da Shopee com Comissão Extra e com vendas suficientes para ter prioridade."""
+    return (p.get("commission_extra") or 0) > 0 and int(p.get("sold") or 0) >= VENDAS_MIN_EXTRA
 
 
 def _preco_ok(p, pmin, pmax):
@@ -188,7 +207,9 @@ def pick(products, qtd, min_rating, pmin="", pmax=""):
             print(f"[pouco atrativo: {motivo}] {p['title'][:70]}")
             continue
         ok.append(p)
-    ok.sort(key=pontuacao, reverse=True)
+    # Comissão Extra primeiro; entre eles (e entre os demais) vale a pontuação de sempre.
+    # Se nenhum servir, os produtos normais continuam na fila e o robô não fica sem vídeo.
+    ok.sort(key=lambda p: (tem_extra(p), pontuacao(p)), reverse=True)
     if BUSCA:
         termos = [t for t in filtros._norm(BUSCA).split() if len(t) > 2]
         ok.sort(key=lambda p: sum(t in filtros._norm(p["title"]) for t in termos), reverse=True)
@@ -228,6 +249,10 @@ def main():
 
     chosen = pick(load_products(args), args.qtd, args.min_rating, args.preco_min, args.preco_max)
     print(f"{len(chosen)} produto(s) selecionado(s)")
+    for p in chosen:
+        if p.get("store") == "Shopee":
+            print(f"[escolhido] {p['title'][:60]} | comissão {p.get('commission') or 0:.1f}% "
+                  f"(extra da loja: {p.get('commission_extra') or 0:.1f}%) | {p.get('sold')} vendas")
 
     rows, vitrine_items, done = [], [], []
     for p in chosen:
